@@ -42,11 +42,11 @@ export function TimelineLine({ isLast, status }: TimelineLineProps) {
   const { icon, colors } = getStatusContent()
 
   return (
-    <div className="absolute inset-y-0 left-0 flex w-10 flex-col items-center">
-      <div className={`mt-3 flex h-9 w-9 items-center justify-center rounded-full border-2 shadow-sm ring-[3px] ring-background z-10 ${colors}`}>
+    <div className="absolute inset-y-0 left-0 flex w-9 flex-col items-center sm:w-10">
+      <div className={`z-10 mt-3 flex h-8 w-8 items-center justify-center rounded-full border-2 shadow-sm ring-[3px] ring-background sm:h-9 sm:w-9 ${colors}`}>
         {icon}
       </div>
-      {!isLast && <span className="mt-1 w-[2px] flex-1 bg-border/70" />}
+      {!isLast && <span className="mt-1 w-px flex-1 bg-[#dbe2ea]" />}
     </div>
   )
 }

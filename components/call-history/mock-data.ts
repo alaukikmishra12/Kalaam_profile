@@ -43,7 +43,7 @@ export const mockCallHistory: CallEntry[] = [
     reason: "Booking",
     subReason: "CBC test slot confirmation",
     followUpDate: "2025-12-31T10:30:00+05:30",
-    remarks: "Confirmed sample collection for tomorrow.",
+    remarks: "Confirmed sample collection for tomorrow.Confirmed sample collection for tomorrow.Confirmed sample collection for tomorrow.Confirmed sample collection for tomorrow.",
   },
   {
     id: "call-5",

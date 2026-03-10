@@ -14,6 +14,7 @@ import {
   Baby,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { useIsMobile } from "@/components/ui/use-mobile"
 
 const MONTHS: Record<string, number> = {
   Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5,
@@ -148,7 +149,7 @@ function StatusBadge({ status }: { status: TaskStatus }) {
   const cfg = statusConfig[status]
   return (
     <span
-      className="inline-flex items-center rounded-full px-3 py-1 text-[12px] font-bold whitespace-nowrap"
+      className="inline-flex items-center rounded-full px-3 py-1 text-[12px] font-bold whitespace-nowrap max-sm:px-2.5 max-sm:py-0.5 max-sm:text-[10px]"
       style={{ backgroundColor: cfg.bg, color: cfg.text }}
     >
       {cfg.label}
@@ -203,11 +204,13 @@ function TaskRow({
   checked,
   isVisited,
   onToggle,
+  enableRowTapSelect = false,
 }: {
   task: Task
   checked: boolean
   isVisited: boolean
   onToggle: (id: string) => void
+  enableRowTapSelect?: boolean
 }) {
   const relativeDueText = task.relativeDueText ?? getRelativeTime(task.dueDate)
   const isOneDayAgo = relativeDueText === "(1 day ago)"
@@ -221,12 +224,20 @@ function TaskRow({
       : isInTwoDays
         ? "text-[#16a34a]"
         : "text-[#64748b]"
+  const compactRelativeDueText = relativeDueText.replace(/[()]/g, "")
 
   return (
     <div
+      onClick={(event) => {
+        if (!enableRowTapSelect || isVisited) return
+        const target = event.target as HTMLElement
+        if (target.closest("button")) return
+        onToggle(task.id)
+      }}
       className={cn(
         "group flex items-start gap-2.5 pl-4 pr-6 py-3.5 border-b border-[#f1f5f9] transition-colors",
-        "max-sm:flex-wrap max-sm:gap-2 max-sm:px-3 max-sm:py-3",
+        "max-sm:flex-nowrap max-sm:items-start max-sm:gap-2 max-sm:px-3.5 max-sm:py-3",
+        enableRowTapSelect && !isVisited && "max-sm:cursor-pointer",
         isVisited
           ? "bg-[#f0fdf4]"
           : checked
@@ -235,14 +246,16 @@ function TaskRow({
       )}
     >
       {/* Selection checkbox */}
-      <TaskCheckbox checked={checked} disabled={isVisited} onChange={() => onToggle(task.id)} />
+      <div className="pt-0.5">
+        <TaskCheckbox checked={checked} disabled={isVisited} onChange={() => onToggle(task.id)} />
+      </div>
 
       {/* Task + badges */}
-      <div className="flex-1 min-w-0 flex flex-col gap-1 max-sm:order-3 max-sm:w-full max-sm:pl-10">
-        <div className="min-w-0 flex items-center gap-2.5">
+      <div className="flex-1 min-w-0 flex flex-col gap-1">
+        <div className="min-w-0 flex items-center gap-2.5 max-sm:items-start max-sm:justify-between max-sm:gap-2">
           <span
             className={cn(
-              "text-[15px] leading-snug max-sm:text-[14px] text-[#0f172a] truncate",
+              "text-[15px] leading-snug max-sm:text-[14px] max-sm:font-semibold text-[#0f172a] truncate max-sm:truncate-none max-sm:whitespace-normal",
               isVisited
                 ? "line-through decoration-[#0f172a]/30 font-medium"
                 : "font-medium"
@@ -250,15 +263,21 @@ function TaskRow({
           >
             {task.name}
           </span>
-          <div className="shrink-0 flex items-center gap-2">
+          <div className="shrink-0 flex items-center gap-2 max-sm:justify-end max-sm:pt-0.5">
             <StatusBadge status={task.status} />
           </div>
+        </div>
+
+        <div className="hidden max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-1.5 max-sm:gap-y-0.5 max-sm:text-[11px] max-sm:leading-tight">
+          <span className="font-medium text-[#64748b]">Due:</span>
+          <span className="tabular-nums font-medium text-[#1e293b]">{task.dueDate}</span>
+          <span className={cn("font-semibold", relativeTone)}>{compactRelativeDueText}</span>
         </div>
       </div>
 
       {/* Due Date */}
-      <div className="ml-auto shrink-0 flex items-center max-sm:order-4 max-sm:w-full max-sm:justify-end max-sm:pl-10">
-        <div className="min-w-[160px] text-right">
+      <div className="ml-auto shrink-0 flex items-center max-sm:hidden">
+        <div className="min-w-[160px] text-right max-sm:min-w-0 max-sm:w-full max-sm:text-left">
           <span className="text-[12px] font-semibold text-[#64748b] mr-1">Due:</span>
           <span className={cn("text-[14px] tabular-nums max-sm:text-[13px]", dueDateTone)}>
             {task.dueDate}
@@ -290,6 +309,7 @@ function CategorySection({
   onSelectAll,
   onSelectVisitDate,
   allSelected,
+  enableRowTapSelect = false,
 }: {
   category: TaskCategory
   selectedTasks: Set<string>
@@ -297,6 +317,7 @@ function CategorySection({
   onSelectAll: (categoryId: string) => void
   onSelectVisitDate: (taskIds: string[]) => void
   allSelected: boolean
+  enableRowTapSelect?: boolean
 }) {
   const cfg = taskTypeConfig[category.type]
   const Icon = cfg.icon
@@ -324,23 +345,25 @@ function CategorySection({
     }))
 
   return (
-    <div className="mx-2 mb-5 overflow-hidden rounded-2xl border border-[#dbe2ea] bg-[#ffffff] shadow-[0_10px_24px_rgba(148,163,184,0.16)]">
+    <div className="mx-2 mb-5 overflow-hidden rounded-2xl border border-[#bfdbfe] bg-[#ffffff] shadow-[0_10px_24px_rgba(148,163,184,0.16)] max-sm:mx-1.5">
       {/* Category header */}
-      <div className="flex items-center gap-2.5 bg-[#f8fbff] px-4 pt-3  pb-1 max-sm:px-3" style={{ borderBottomColor: headerColor + "25" }}>
+      <div className="flex items-center gap-2.5 border-b border-[#bfdbfe] bg-[#f8fbff] px-4 pt-3 pb-1 max-sm:flex-nowrap max-sm:gap-2 max-sm:px-3.5 max-sm:py-2.5">
         <TaskCheckbox
           checked={allSelected}
           disabled={selectableTaskCount === 0}
           onChange={() => onSelectAll(category.id)}
         />
         <Icon className="h-5 w-5 shrink-0" style={{ color: headerColor }} strokeWidth={2.5} />
-        <h3 className="text-[26px] leading-tight font-extrabold tracking-tight max-sm:text-[16px] text-[#3182ce]">
+        <h3 className="min-w-0 flex-1 truncate text-[26px] leading-tight font-extrabold tracking-tight text-[#3182ce] max-sm:text-[15px]">
           {category.name}
         </h3>
-        <span className="text-[15px] text-[#334155] pt-1 font-semibold">Tasks : {category.tasks.length}</span>
+        <span className="pt-1 text-[15px] font-semibold text-[#334155] max-sm:pt-0 max-sm:text-[11px] max-sm:whitespace-nowrap">
+          Tasks : {category.tasks.length}
+        </span>
         {completedCount > 0 && (
           <>
-            <span className="h-4 w-px bg-[#64748b]/45 pt-1" />
-            <span className="text-[15px] font-semibold pt-1 text-[#16a34a]">
+            <span className="h-4 w-px bg-[#64748b]/45 pt-1 max-sm:hidden" />
+            <span className="pt-1 text-[15px] font-semibold text-[#16a34a] max-sm:pt-0 max-sm:text-[11px] max-sm:whitespace-nowrap">
               {completedCount} done
             </span>
           </>
@@ -358,18 +381,18 @@ function CategorySection({
 
           return (
             <div key={`${category.id}-${group.visitDate}`}>
-              <div className="flex items-center gap-2.5 bg-[#ffffff] px-4 py-1.5 max-sm:px-3">
+              <div className="flex items-center gap-2.5 bg-[#ffffff] px-4 py-1.5 max-sm:grid max-sm:grid-cols-[20px_1fr] max-sm:items-center max-sm:gap-2 max-sm:px-3.5 max-sm:py-2">
                 <TaskCheckbox
                   checked={allVisitTasksSelected}
                   disabled={visitSelectableTaskIds.length === 0}
                   onChange={() => onSelectVisitDate(visitSelectableTaskIds)}
                 />
-                <div className="h-px flex-1 bg-[#bfdbfe]" />
-                <div className="mx-2 inline-flex items-center gap-1.5">
+                <div className="h-px flex-1 bg-[#bfdbfe] max-sm:hidden" />
+                <div className="mx-2 inline-flex items-center gap-1.5 max-sm:mx-0 max-sm:w-full max-sm:justify-center">
                   <Calendar className="h-3.5 w-3.5 text-[#3182ce]" />
-                  <span className="text-[13px] font-semibold text-[#475569]">Visit: {group.visitDate}</span>
+                  <span className="text-[13px] font-semibold text-[#475569] max-sm:text-[12px]">Visit: {group.visitDate}</span>
                 </div>
-                <div className="h-px flex-1 bg-[#bfdbfe]" />
+                <div className="h-px flex-1 bg-[#bfdbfe] max-sm:hidden" />
               </div>
               {group.tasks.map((task) => (
                 <TaskRow
@@ -378,6 +401,7 @@ function CategorySection({
                   checked={task.status === "visited" || selectedTasks.has(task.id)}
                   isVisited={task.status === "visited"}
                   onToggle={onSelectTask}
+                  enableRowTapSelect={enableRowTapSelect}
                 />
               ))}
             </div>
@@ -488,6 +512,10 @@ interface TaskListProps {
     requestId: number
   } | null
   onBulkActionApplied?: () => void
+  deleteSignal?: {
+    requestId: number
+  } | null
+  onDeleteApplied?: () => void
 }
 
 export type TaskBulkAction =
@@ -507,10 +535,14 @@ export function TaskList({
   onSelectionCountChange,
   bulkActionSignal,
   onBulkActionApplied,
+  deleteSignal,
+  onDeleteApplied,
 }: TaskListProps) {
+  const isMobile = useIsMobile()
   const [categories, setCategories] = useState<TaskCategory[]>(initialCategories)
   const [selectedTasks, setSelectedTasks] = useState<Set<string>>(() => new Set())
   const handledActionRequestRef = useRef<number | null>(null)
+  const handledDeleteRequestRef = useRef<number | null>(null)
   const taskLookup = useMemo(
     () =>
       new Map(
@@ -551,6 +583,29 @@ export function TaskList({
     setSelectedTasks(new Set())
     onBulkActionApplied?.()
   }, [bulkActionSignal, onBulkActionApplied, selectedTasks])
+
+  useEffect(() => {
+    if (!deleteSignal) return
+    if (handledDeleteRequestRef.current === deleteSignal.requestId) return
+    handledDeleteRequestRef.current = deleteSignal.requestId
+
+    if (selectedTasks.size === 0) {
+      onDeleteApplied?.()
+      return
+    }
+
+    const selectedTaskIds = new Set(selectedTasks)
+    setCategories((prev) =>
+      prev
+        .map((category) => ({
+          ...category,
+          tasks: category.tasks.filter((task) => !selectedTaskIds.has(task.id)),
+        }))
+        .filter((category) => category.tasks.length > 0)
+    )
+    setSelectedTasks(new Set())
+    onDeleteApplied?.()
+  }, [deleteSignal, onDeleteApplied, selectedTasks])
 
   const selectTask = (taskId: string) => {
     const task = taskLookup.get(taskId)
@@ -615,6 +670,7 @@ export function TaskList({
                 onSelectAll={selectAllInCategory}
                 onSelectVisitDate={selectAllInVisitDate}
                 allSelected={allSelected}
+                enableRowTapSelect={isMobile}
               />
             )
           })}

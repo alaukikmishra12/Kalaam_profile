@@ -47,9 +47,9 @@ export function CallHistory({ calls = mockCallHistory }: CallHistoryProps) {
 
   return (
     <section className="mx-2 flex h-full flex-col gap-4 text-foreground md:mx-4">
-      <div className="sticky top-0 z-20 -mx-1 px-1 pb-2 pt-1">
-        <div className="rounded-2xl border border-border/70 bg-white p-3 shadow-[0_14px_28px_-24px_rgba(15,23,42,0.9)] backdrop-blur sm:p-4">
-          <div className="mb-3 flex items-center justify-between gap-3">
+      <div className="pb-2 md:sticky md:top-0 md:z-20 md:-mx-1 md:px-1 md:pt-1">
+        <div className="rounded-2xl border border-border/70 bg-white p-3 shadow-[0_14px_28px_-24px_rgba(15,23,42,0.9)] backdrop-blur max-sm:rounded-[18px] max-sm:border-[#dbe2ea] max-sm:p-2.5 sm:p-4">
+          <div className="mb-3 hidden items-center justify-between gap-3 md:flex">
             <div>
               
               <h2 className="mt-0.5 text-lg font-semibold tracking-tight text-foreground sm:text-xl">Call Timeline</h2>

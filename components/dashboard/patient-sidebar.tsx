@@ -3,7 +3,6 @@
 import {
   Phone,
   Copy,
-  Calendar,
   Activity,
   User,
   ChevronDown,
@@ -228,7 +227,7 @@ export function PatientSidebar({ patient, open, onClose }: { patient: PatientDat
       <aside
         className={cn(
           "w-[420px] shrink-0 overflow-y-auto bg-[#ffffff] border-r border-[#e2e8f0] flex flex-col",
-          "max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-50 max-lg:w-[380px] max-lg:shadow-2xl max-lg:transition-transform max-lg:duration-300",
+          "max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-50 max-lg:w-[min(92vw,380px)] max-lg:shadow-2xl max-lg:transition-transform max-lg:duration-300",
           open === false && "max-lg:-translate-x-full",
           open === true && "max-lg:translate-x-0",
           open === undefined && "max-lg:-translate-x-full"
@@ -354,7 +353,6 @@ export function PatientSidebar({ patient, open, onClose }: { patient: PatientDat
               </div>
             </div>
           </div>
-
           {/* --- Last Call Summary --- */}
           <div>
             <SectionHeader

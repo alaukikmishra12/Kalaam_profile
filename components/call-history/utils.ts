@@ -92,11 +92,11 @@ export const getGapDays = (currentDate: Date, nextDate: Date) => {
 
 export const statusPillStyles: Record<CallStatus, string> = {
   Connected:
-    "bg-emerald-100/80 text-emerald-600 shadow-sm ring-1 ring-emerald-500/30",
+    "bg-emerald-100/90 text-emerald-700 shadow-sm ring-1 ring-emerald-500/30",
   "Not Connected":
-    "bg-rose-100/80 text-red-600 shadow-sm ring-1 ring-rose-500/30",
+    "bg-rose-100/90 text-rose-700 shadow-sm ring-1 ring-rose-500/30",
   "Follow up":
-    "bg-slate-200 text-[#0F172A] shadow-sm ring-1 ring-slate-300/80",
+    "bg-amber-100 text-amber-800 shadow-sm ring-1 ring-amber-400/55",
   Booking:
-    "bg-slate-200 text-[#0F172A] shadow-sm ring-1 ring-slate-300/80",
+    "bg-blue-100 text-blue-800 shadow-sm ring-1 ring-blue-400/45",
 }

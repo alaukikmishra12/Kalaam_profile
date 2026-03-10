@@ -9,17 +9,22 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
+import { useIsMobile } from "@/components/ui/use-mobile"
 import {
   ArrowRightLeft,
+  Building2,
   CalendarDays,
   CheckCircle2,
+  Copy,
   CircleX,
+  EllipsisVertical,
   FileText,
   ListTodo,
   PenLine,
   PhoneCall,
   Plus,
   RotateCcw,
+  Stethoscope,
   Trash2,
 } from "lucide-react"
 
@@ -114,17 +119,22 @@ const updateActionOptions: Array<{
   ]
 
 export default function DashboardPage() {
+  const isMobile = useIsMobile()
   const [currentIndex] = useState(8)
   const totalCount = 166
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [activeTab, setActiveTab] = useState("tasks")
   const [selectedTaskCount, setSelectedTaskCount] = useState(0)
   const [isActionDrawerOpen, setIsActionDrawerOpen] = useState(false)
+  const [isQuickActionsOpen, setIsQuickActionsOpen] = useState(false)
   const [selectedBulkAction, setSelectedBulkAction] = useState<TaskBulkAction | null>(null)
   const [bulkActionSignal, setBulkActionSignal] = useState<{ action: TaskBulkAction; requestId: number } | null>(null)
+  const [deleteSignal, setDeleteSignal] = useState<{ requestId: number } | null>(null)
+  const [copiedField, setCopiedField] = useState<"uhid" | "phone" | null>(null)
 
   const openActionDrawer = () => {
     if (selectedTaskCount === 0) return
+    setIsQuickActionsOpen(false)
     setSelectedBulkAction(null)
     setIsActionDrawerOpen(true)
   }
@@ -140,15 +150,38 @@ export default function DashboardPage() {
     closeActionDrawer()
   }
 
+  const openQuickActions = () => {
+    if (selectedTaskCount === 0) return
+    setIsQuickActionsOpen(true)
+  }
+
+  const applyDeleteFromQuick = () => {
+    if (selectedTaskCount === 0) return
+    setDeleteSignal({ requestId: Date.now() })
+    setIsQuickActionsOpen(false)
+  }
+
+  const copyField = async (value: string, key: "uhid" | "phone") => {
+    try {
+      await navigator.clipboard.writeText(value)
+      setCopiedField(key)
+      setTimeout(() => setCopiedField(null), 1200)
+    } catch {
+      setCopiedField(null)
+    }
+  }
+
   return (
     <div className="flex h-screen flex-col bg-background overflow-hidden">
-      <Header
-        currentIndex={currentIndex}
-        totalCount={totalCount}
-        onPrev={() => { }}
-        onNext={() => { }}
-        onMenuToggle={() => setSidebarOpen(!sidebarOpen)}
-      />
+      <div className="hidden lg:block">
+        <Header
+          currentIndex={currentIndex}
+          totalCount={totalCount}
+          onPrev={() => { }}
+          onNext={() => { }}
+          onMenuToggle={() => setSidebarOpen(!sidebarOpen)}
+        />
+      </div>
 
       <div className="flex flex-1 overflow-hidden">
         <PatientSidebar
@@ -158,9 +191,100 @@ export default function DashboardPage() {
         />
 
         <main className="flex-1 flex flex-col min-h-0 overflow-hidden bg-background min-w-0">
+          <div className="lg:hidden border-b border-[#dbe2ea] bg-[#ffffff]">
+            <div className="border-b border-[#2a4f77] bg-[#1a3a5c] px-3 py-2.5 text-[#ffffff]">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h2 className="truncate text-[21px] font-extrabold leading-tight tracking-tight">{patientData.name}</h2>
+                    <span className="inline-flex shrink-0 items-center rounded-full border border-[#93c5fd]/45 bg-[#0b4f74]/70 px-2 py-0.5 text-[11px] font-bold tracking-wide text-[#e0f2fe]">
+                      {patientData.uhid}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => copyField(patientData.uhid, "uhid")}
+                      className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-[#93c5fd]/45 bg-[#0b4f74]/70 text-[#e0f2fe] hover:bg-[#0e5b84]"
+                      aria-label="Copy UHID"
+                    >
+                      <Copy className="h-3 w-3" />
+                    </button>
+                  </div>
+                  <p className="mt-1 text-[14px] font-semibold text-[#dbeafe]">
+                    {patientData.age} Years • {patientData.gender}
+                  </p>
+                  {copiedField === "uhid" && (
+                    <p className="mt-0.5 text-[10px] font-semibold text-[#bfdbfe]">UHID copied</p>
+                  )}
+                </div>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setSidebarOpen(true)}
+                  className="h-8 rounded-lg bg-[#ffffff] px-3 text-[12px] font-bold text-[#1a3a5c] hover:bg-[#eff6ff]"
+                >
+                  More
+                </Button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 px-3 py-2">
+              <div className="min-w-0 rounded-lg border border-[#bfdbfe] bg-[#eff6ff] px-2.5 py-2">
+                <div className="mb-0.5 flex items-center gap-1.5">
+                  <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#dbeafe] text-[#1d4ed8]">
+                    <PhoneCall className="h-2.5 w-2.5" />
+                  </span>
+                  <p className="text-[11px] font-semibold text-[#475569]">Phone Number</p>
+                </div>
+                <div className="mt-0.5 flex items-center gap-1.5">
+                  <PhoneCall className="h-3.5 w-3.5 shrink-0 text-[#1e3a8a]" />
+                  <p className="truncate text-[14px] font-bold text-[#1f2937]">{patientData.phone}</p>
+                  <button
+                    type="button"
+                    onClick={() => copyField(patientData.phone, "phone")}
+                    className="ml-auto inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#93c5fd] bg-[#ffffff] text-[#1d4ed8] hover:bg-[#dbeafe]"
+                    aria-label="Copy phone number"
+                  >
+                    <Copy className="h-3 w-3" />
+                  </button>
+                </div>
+                {copiedField === "phone" && (
+                  <p className="mt-0.5 text-[10px] font-semibold text-[#475569]">Phone copied</p>
+                )}
+              </div>
+              <div className="min-w-0 rounded-lg border border-[#bfdbfe] bg-[#f5f9ff] px-2.5 py-2">
+                <div className="mb-0.5 flex items-center gap-1.5">
+                  <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#dbeafe] text-[#1d4ed8]">
+                    <CalendarDays className="h-2.5 w-2.5" />
+                  </span>
+                  <p className="text-[11px] font-semibold text-[#475569]">Last Visit</p>
+                </div>
+                <p className="mt-0.5 truncate text-[14px] font-bold text-[#1f2937]">{patientData.lastVisit}</p>
+              </div>
+              <div className="min-w-0 rounded-lg border border-[#bfdbfe] bg-[#f0f9ff] px-2.5 py-2">
+                <div className="mb-0.5 flex items-center gap-1.5">
+                  <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#dbeafe] text-[#1d4ed8]">
+                    <Building2 className="h-2.5 w-2.5" />
+                  </span>
+                  <p className="text-[11px] font-semibold text-[#475569]">Department</p>
+                </div>
+                <p className="mt-0.5 truncate text-[14px] font-bold text-[#1f2937]">{patientData.doctor.specialty}</p>
+              </div>
+              <div className="min-w-0 rounded-lg border border-[#bfdbfe] bg-[#f5faff] px-2.5 py-2">
+                <div className="mb-0.5 flex items-center gap-1.5">
+                  <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#dbeafe] text-[#1d4ed8]">
+                    <Stethoscope className="h-2.5 w-2.5" />
+                  </span>
+                  <p className="text-[11px] font-semibold text-[#475569]">Doctor</p>
+                </div>
+                <p className="mt-0.5 truncate text-[14px] font-bold text-[#1f2937]">Dr. {patientData.doctor.name}</p>
+              </div>
+            </div>
+          </div>
+
           <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-1 flex-col min-h-0 overflow-hidden">
-            <div className="flex items-center justify-between gap-3 border-b border-[#e2e8f0] bg-[#ffffff] px-4 py-2.5 lg:px-6">
-              <TabsList className="h-9 bg-secondary rounded-lg p-0.5 lg:h-10 lg:p-1">
+            <div className="flex items-center justify-between gap-3 border-b border-[#e2e8f0] bg-[#ffffff] px-4 py-2.5 max-lg:flex-col max-lg:items-stretch max-lg:gap-2 max-lg:px-3 max-lg:py-2.5 lg:px-6">
+              <TabsList className="h-9 w-full rounded-lg bg-secondary p-0.5 max-lg:grid max-lg:grid-cols-3 lg:h-10 lg:w-fit lg:p-1">
                 <TabsTrigger value="prescription" className="gap-1 rounded-md px-3 text-sm data-[state=active]:bg-[#1a3a5c] data-[state=active]:text-[#ffffff] text-muted-foreground lg:gap-1.5 lg:px-4">
                   <FileText className="h-3.5 w-3.5 lg:h-4 lg:w-4" />
                   <span className="max-sm:hidden">Prescription</span>
@@ -177,14 +301,14 @@ export default function DashboardPage() {
                 </TabsTrigger>
               </TabsList>
               {activeTab === "tasks" && (
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="hidden shrink-0 lg:flex lg:items-center lg:gap-2">
                   <Button
                     variant="outline"
                     size="sm"
                     disabled={selectedTaskCount === 0}
                     onClick={openActionDrawer}
                     className={cn(
-                      "gap-1.5 text-[12px] h-8 px-3 border-[#e2e8f0]",
+                      "h-8 gap-1.5 border-[#e2e8f0] px-3 text-[12px]",
                       selectedTaskCount > 0
                         ? "text-[#1a3a5c] bg-[#f8fbff] hover:bg-[#1a3a5c]"
                         : "text-[#94a3b8] bg-[#ffffff] cursor-not-allowed"
@@ -202,7 +326,7 @@ export default function DashboardPage() {
                   <Button
                     size="sm"
                     disabled={selectedTaskCount === 0}
-                    className={`gap-1.5 text-[12px] h-8 px-3 ${selectedTaskCount > 0
+                    className={`h-8 gap-1.5 px-3 text-[12px] ${selectedTaskCount > 0
                         ? "bg-[#ef4444] text-[#ffffff] hover:bg-[#dc2626]"
                         : "bg-[#fecaca] text-[#7f1d1d] hover:bg-[#fecaca] opacity-70 cursor-not-allowed"
                       }`}
@@ -211,12 +335,12 @@ export default function DashboardPage() {
                     <span className="max-sm:hidden">Delete</span>
                     <span className="sm:hidden">Del</span>
                   </Button>
-                  <Button variant="outline" size="sm" className="gap-1.5 text-[#475569] border-[#e2e8f0] text-[12px] h-8 px-3 hover:bg-[#1a3a5c]">
+                  <Button variant="outline" size="sm" className="h-8 gap-1.5 border-[#e2e8f0] px-3 text-[12px] text-[#475569] hover:bg-[#1a3a5c]">
                     <ArrowRightLeft className="h-3.5 w-3.5" />
                     <span className="max-sm:hidden">Transfer Task</span>
                     <span className="sm:hidden">Transfer</span>
                   </Button>
-                  <Button size="sm" className="gap-1.5 bg-[#1a3a5c] text-[#ffffff] hover:bg-[#2b4a6c] text-[12px] h-8 px-3">
+                  <Button size="sm" className="h-8 gap-1.5 bg-[#1a3a5c] px-3 text-[12px] text-[#ffffff] hover:bg-[#2b4a6c]">
                     <Plus className="h-3.5 w-3.5" />
                     <span className="max-sm:hidden">Add Task</span>
                     <span className="sm:hidden">Add</span>
@@ -225,21 +349,34 @@ export default function DashboardPage() {
               )}
             </div>
 
-            <TabsContent value="prescription" className="flex-1 flex flex-col min-h-0 overflow-y-auto px-4 py-4 lg:px-6">
+            <TabsContent value="prescription" className="flex flex-1 flex-col min-h-0 overflow-y-auto px-3 py-4 lg:px-6">
               <div className="flex items-center justify-center h-full text-muted-foreground">
                 <p className="text-sm">Prescription content will appear here</p>
               </div>
             </TabsContent>
 
-            <TabsContent value="tasks" className="flex-1 flex flex-col min-h-0 overflow-hidden">
+            <TabsContent value="tasks" className="relative flex-1 flex flex-col min-h-0 overflow-hidden">
               <TaskList
                 onSelectionCountChange={setSelectedTaskCount}
                 bulkActionSignal={bulkActionSignal}
                 onBulkActionApplied={() => setBulkActionSignal(null)}
+                deleteSignal={deleteSignal}
+                onDeleteApplied={() => setDeleteSignal(null)}
               />
+              {isMobile && selectedTaskCount > 0 && (
+                <Button
+                  type="button"
+                  onClick={openQuickActions}
+                  size="icon"
+                  className="absolute bottom-4 right-4 z-30 h-14 w-14 rounded-full bg-[#1a3a5c] text-[#ffffff] shadow-[0_10px_22px_rgba(15,23,42,0.35)] hover:bg-[#254f77] lg:hidden"
+                  aria-label="Open selected task actions"
+                >
+                  <EllipsisVertical className="h-6 w-6" />
+                </Button>
+              )}
             </TabsContent>
 
-            <TabsContent value="call_history" className="flex-1 flex flex-col min-h-0 overflow-y-auto px-4 py-4 lg:px-6">
+            <TabsContent value="call_history" className="flex flex-1 flex-col min-h-0 overflow-y-auto px-3 py-4 lg:px-6">
               <CallHistory />
             </TabsContent>
           </Tabs>
@@ -305,6 +442,39 @@ export default function DashboardPage() {
                     </Button>
                   </div>
                 </SheetFooter>
+              </div>
+            </SheetContent>
+          </Sheet>
+
+          <Sheet open={isQuickActionsOpen} onOpenChange={setIsQuickActionsOpen}>
+            <SheetContent
+              side="bottom"
+              className="rounded-t-2xl border-t border-[#dbe2ea] bg-[#ffffff] p-0 lg:hidden"
+            >
+              <SheetHeader className="border-b border-[#e2e8f0] px-4 py-3 text-left">
+                <SheetTitle className="text-[16px] font-bold text-[#0f172a]">Task Actions</SheetTitle>
+                <SheetDescription className="text-[12px] font-medium text-[#64748b]">
+                  {selectedTaskCount} selected {selectedTaskCount === 1 ? "task" : "tasks"}
+                </SheetDescription>
+              </SheetHeader>
+
+              <div className="space-y-2 p-4">
+                <Button
+                  type="button"
+                  onClick={openActionDrawer}
+                  disabled={selectedTaskCount === 0}
+                  className="h-10 w-full bg-[#1a3a5c] text-[13px] font-semibold text-[#ffffff] hover:bg-[#2a4f77]"
+                >
+                  Update Tasks
+                </Button>
+                <Button
+                  type="button"
+                  onClick={applyDeleteFromQuick}
+                  disabled={selectedTaskCount === 0}
+                  className="h-10 w-full bg-[#ef4444] text-[13px] font-semibold text-[#ffffff] hover:bg-[#dc2626]"
+                >
+                  Delete Tasks
+                </Button>
               </div>
             </SheetContent>
           </Sheet>
